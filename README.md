@@ -111,14 +111,17 @@ Developed by **Akio Yoneyama** (SAGA-LS).
 - **Documentation / マニュアル更新**:
   - Updated JP/EN manuals to Version 2.3.1 (日英マニュアルを v2.3.1 に更新).
 
-## v2.4.0 (2026-11-26)
-* **Timer / Stopwatch Add-in (`05_timer`) / タイマー・ストップウォッチアドインの追加:**
-  * Added a modular countdown timer and high-precision stopwatch with lap recording and one-click notebook insertion（プリセット・アラーム音付きタイマーとラップ計測対応ストップウォッチ、ノートへのワンクリック結果挿入機能を追加）。
-* **Font Size Control / フォントサイズ指定機能:**
-  * Added a toolbar font size selector (8–36 pt) with clean inline span handling and cursor synchronization（8〜36 pt のフォントサイズ変更プルダウンとネスト防止・カーソル連動を追加）。
-* **Unified Undo / Redo History / エディタ Undo・Redo の統一:**
-  * Implemented a snapshot history stack (`Cmd+Z` / `Cmd+Shift+Z` / `Ctrl+Y`) for consistent text and add-in edit history（テキスト編集・アドイン挿入を統一的に戻せるスナップショット履歴スタックを実装）。
-* **Full Offline Support & Window Bounds Clamping / 完全オフライン対応・画面外補正:**
-  * Bundled Tailwind CSS locally across all core and add-in views, and added multi-display boundary clamping on startup（全画面・全アドインの Tailwind CSS ローカル同梱化と、マルチディスプレイ解除時の画面外はみ出し補正を適用）。
-* **Documentation / マニュアル更新:**
-  * Updated JP/EN manuals to Version 2.4.0（日英マニュアルを v2.4.0 に更新）。
+## v2.4.1 (2026-12-19)
+- **Past Log Bookmark Tabs & Read-Only Viewer / 過去ログ自動しおりタブ & 閲覧専用別窓**:
+  - Added automatic bookmark tabs (up to 5 recent dates) on the right edge of the editor for quick reference (`templates/bookmark_view.html`) (エディタ右端に過去ログを自動登録するしおりタブと、閲覧・コピー専用の独立サブウィンドウを追加).
+  - Supported real-time bilingual (EN/JP) synchronization for the viewer title bar and headers (`BroadcastChannel` `ain_i18n_channel` / `ain_bookmark_channel`) (閲覧窓のタイトルバーやヘッダー表記も日英言語切り替えにリアルタイム連動).
+- **Dual-Mode Exit Sync & Ghost Image Fix / 終了時同期のデュアルモード化（幽霊画像復活の防止）**:
+  - Counted unique client IPs during a session: uses "Latest-wins" (`mtime`-based) for single-device sessions so deleted images/blocks stay deleted, and switches to "OR-merge" (hash-based) when 2+ devices connect to prevent data loss (起動中の接続台数を自動カウントし、1台のみなら最新優先で削除を反映、2台以上ならORマージで上書き消失を防止).
+- **Editor & Image Annotation Fixes / エディタ・画像描画まわりの改善**:
+  - Fixed the image selection/resize frame (`imageResizer`) to follow the image accurately during scrolling and window resizing (スクロールやウィンドウリサイズ時に画像選択枠がズレず追従するように修正).
+  - Fixed the infinite confirmation dialog loop when canceling uncommitted canvas drawings (未確定の描画を Cancel した際にダイアログが繰り返し出る不具合を解消).
+  - Restored editor left-margin padding and repositioned the calendar picker (エディタ左端の余白復元およびカレンダー表示位置の調整).
+- **Enhanced Fiji / ImageJ Sync / Fiji連携の安定化**:
+  - Updated `routers/imagej.py` to export the current `ImageProcessor` via `FileSaver` and atomic temp-file replacement so cropped/processed images sync accurately (Fiji側の同期保存を `FileSaver` ＋ 一時ファイル差し替えに変更し、Crop後のサイズ・内容を正確に反映).
+- **Documentation / マニュアル更新**:
+  - Updated JP/EN manuals (`AIN2_Manual_JP.pdf` / `AIN2_Manual_en.pdf`) to Version 2.4.1 (日英マニュアルを v2.4.1 に更新).
