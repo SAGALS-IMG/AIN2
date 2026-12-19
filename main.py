@@ -35,7 +35,7 @@ from core.config import (
 from core.addin_loader import init_addins
 from routers import logs, tools, imagej
 
-app = FastAPI(title="AILab_Note (AIN2)", version="2.4.0")
+app = FastAPI(title="AILab_Note (AIN2)", version="2.4.1")
 
 # CORS設定
 app.add_middleware(
@@ -45,6 +45,20 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+from fastapi import Request
+
+# 起動中にアクセスしたデバイスIPを記録
+_connected_client_ips = set()
+
+@app.middleware("http")
+async def track_connected_clients(request: Request, call_next):
+    client_host = request.client.host if request.client else None
+    if client_host:
+        # IPv6のローカル表現(::1)も127.0.0.1に統一して重複カウントを防ぐ
+        normalized_ip = "127.0.0.1" if client_host in ("::1", "localhost") else client_host
+        _connected_client_ips.add(normalized_ip)
+    return await call_next(request)
 
 # ルーターの登録
 app.include_router(logs.router)
@@ -138,6 +152,12 @@ def read_memo_page():
 def read_calc_page():
     f = TEMPLATES_DIR / "calc.html"
     return FileResponse(f) if f.exists() else JSONResponse(status_code=404, content={"error": "calc.html not found"})
+
+# --- @app.get("/calc") の下あたりに追加 ---
+@app.get("/bookmark_view")
+def read_bookmark_view_page():
+    f = TEMPLATES_DIR / "bookmark_view.html"
+    return FileResponse(f) if f.exists() else JSONResponse(status_code=404, content={"error": "bookmark_view.html not found"})
 
 
 @app.get("/logo")
@@ -266,6 +286,65 @@ def open_memo():
 @app.post("/api/open_calc_window")
 def open_calc():
     return create_sub_window("window_calc", "AIN Calculator", "/calc", 540, 600)
+
+# --- @app.post("/api/open_calc_window") の下あたりに追加 ---
+class BookmarkWindowPayload(BaseModel):
+    date_str: str
+    account: str = "default"
+
+
+@app.post("/api/open_bookmark_window")
+def open_bookmark_window(payload: BookmarkWindowPayload):
+    global sub_windows, main_window_instance
+    win_key = "window_bookmark"
+    target_path = f"/bookmark_view?date={payload.date_str}&account={payload.account}"
+
+    if webview is None:
+        return {"status": "fallback_browser", "url": target_path}
+
+    # すでに開いている場合は最前面に出す（中身はJSのBroadcastChannelで切り替え済み）
+    win = sub_windows.get(win_key)
+    if win is not None:
+        try:
+            win.show()
+            win.restore()
+            return {"status": "already_open"}
+        except Exception:
+            sub_windows[win_key] = None
+
+    # 初回（保存座標なし）の場合はメインウィンドウのすぐ右隣を計算して配置
+    geom = load_geometry()
+    if win_key not in geom and main_window_instance is not None:
+        try:
+            if main_window_instance.x is not None and main_window_instance.y is not None:
+                right_x = int(main_window_instance.x) + int(main_window_instance.width) + 6
+                top_y = int(main_window_instance.y)
+                save_win_pos(win_key, {
+                    "x": right_x,
+                    "y": top_y,
+                    "width": 460,
+                    "height": int(main_window_instance.height)
+                })
+        except Exception:
+            pass
+
+    cfg = load_account_config(payload.account)
+    win_title = "Past Log Viewer" if cfg.get("language") == "en" else "過去ログ参照"
+    return create_sub_window(win_key, win_title, target_path, 460, 850)
+
+
+@app.post("/api/close_bookmark_window")
+def close_bookmark_window():
+    global sub_windows
+    win = sub_windows.get("window_bookmark")
+    if win is not None:
+        try:
+            #win.destroy()
+            win.hide()
+        except Exception:
+            pass
+        sub_windows["window_bookmark"] = None
+    return {"status": "ok"}
 
 
 init_addins(app, create_sub_window)
@@ -499,8 +578,8 @@ def merge_html_logs_or(local_file: Path, remote_file: Path):
         remote_file.write_text(full_html, encoding="utf-8")
 
 
-def sync_logs_with_or_merge(local_log_root: Path, remote_log_root: Path):
-    """全アカウントのLogフォルダを走査し、HTMLログはORマージ・その他は新しい方を同期する"""
+def sync_logs_with_or_merge(local_log_root: Path, remote_log_root: Path, use_or_merge: bool = True):
+    """全アカウントのLogフォルダを走査し、use_or_merge=True ならORマージ、False なら新しい方を同期する"""
     if not local_log_root.exists() and not remote_log_root.exists():
         return
 
@@ -517,7 +596,7 @@ def sync_logs_with_or_merge(local_log_root: Path, remote_log_root: Path):
         l_file = local_log_root / rel_path
         r_file = remote_log_root / rel_path
 
-        if rel_path.suffix.lower() == ".html":
+        if rel_path.suffix.lower() == ".html" and use_or_merge:
             merge_html_logs_or(l_file, r_file)
         else:
             if l_file.exists() and (not r_file.exists() or l_file.stat().st_mtime > r_file.stat().st_mtime):
@@ -587,10 +666,15 @@ def run_exit_backup():
                         if not d_file.exists() or s_file.stat().st_mtime > d_file.stat().st_mtime:
                             shutil.copy2(s_file, d_file)
 
-        # 全ユーザー共通: Log/ 配下は OR マージ＆差分同期
-        sync_logs_with_or_merge(BASE_DIR / "Log", dest_path / "Log")
+        # ★ 起動中にアクセスしたデバイスが2台以上ならORマージ、1台のみなら新しい方優先
+        client_count = len(_connected_client_ips)
+        use_or_merge = client_count >= 2
 
-        mode_label = "全ソース＆ログOR統合" if is_full_backup else "ログOR統合"
+        # 全ユーザー共通: Log/ 配下を同期
+        sync_logs_with_or_merge(BASE_DIR / "Log", dest_path / "Log", use_or_merge=use_or_merge)
+
+        sync_mode = f"OR統合 (接続{client_count}台)" if use_or_merge else f"最新優先 (接続{client_count}台)"
+        mode_label = f"全ソース＆ログ{sync_mode}" if is_full_backup else f"ログ{sync_mode}"
         print(f"✅ バックアップ完了 ({mode_label}): {dest_path}")
     except Exception as e:
         print(f"[Exit Backup Error] {e}")
