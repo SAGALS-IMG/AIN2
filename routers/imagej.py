@@ -96,15 +96,17 @@ def open_in_imagej(payload: ImageJOpenPayload):
             except Exception:
                 pass
 
-    # 2. バックグラウンド自動監視 Jython スクリプトの生成
+# 2. バックグラウンド自動監視 Jython スクリプトの生成
     sync_script = IMAGEJ_WORK_DIR / "ain_watcher.py"
     script_content = f'''import time
 import os
 from java.lang import Thread, Runnable
 from ij import IJ, ImagePlus, WindowManager
+from ij.io import FileSaver
 from ij.plugin.frame import Recorder
 
 out_img = r"{SYNC_IMG_PATH.resolve()}"
+tmp_img = out_img + ".tmp.png"
 out_log = r"{SYNC_LOG_PATH.resolve()}"
 
 # 初期画像を開く
@@ -121,10 +123,21 @@ class SyncWorker(Runnable):
         last_log = ""
         while True:
             try:
-                # 最前面画像があれば PNG 保存
+                # 最前面画像があれば、ROIや元のファイル情報に影響されないよう複製してPNG保存
                 curr_imp = WindowManager.getCurrentImage()
                 if curr_imp:
-                    IJ.saveAs(curr_imp, "PNG", out_img)
+                    ip = curr_imp.getProcessor()
+                    if ip:
+                        # 現在のピクセルデータ（Crop後のサイズ・内容そのまま）を新しい ImagePlus として保存
+                        dup_imp = ImagePlus("ain_sync", ip.duplicate())
+                        if FileSaver(dup_imp).saveAsPng(tmp_img):
+                            if os.path.exists(tmp_img) and os.path.getsize(tmp_img) > 0:
+                                try:
+                                    if os.path.exists(out_img):
+                                        os.remove(out_img)
+                                    os.rename(tmp_img, out_img)
+                                except Exception:
+                                    pass
                 
                 # Recorder ログを取得
                 rec = Recorder.getInstance()
@@ -134,7 +147,7 @@ class SyncWorker(Runnable):
                         last_log = log_text
                         with open(out_log, "w") as f:
                             f.write(log_text)
-            except:
+            except Exception:
                 pass
             time.sleep(1.0)
 
@@ -143,6 +156,8 @@ t = Thread(SyncWorker())
 t.setDaemon(True)
 t.start()
 '''
+    
+    sync_script.write_text(script_content, encoding="utf-8")
     sync_script.write_text(script_content, encoding="utf-8")
 
     # 3. OS に応じた Fiji 起動プロセスの構築
