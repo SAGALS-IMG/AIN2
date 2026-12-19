@@ -99,7 +99,7 @@
     </aside>
 
     <!-- 2. 📅 カレンダーポップアップパネル -->
-    <div id="calendarPanel" class="hidden absolute left-11 top-36 bg-[#d7ecd7] border border-gray-400 rounded shadow-2xl p-1 z-30 select-none w-[230px]">
+    <div id="calendarPanel" class="hidden absolute left-1 top-[180px] bg-[#d7ecd7] border border-gray-400 rounded shadow-2xl p-1 z-30 select-none w-[230px]">
       <div class="flex items-center justify-between bg-[#d7ecd7] px-0.5 py-1 text-xs border-b border-gray-300">
         <button onclick="calPrevMonth()" title="前月" class="w-6 h-6 flex items-center justify-center font-bold text-red-800 hover:bg-black/10 rounded">◀</button>
         <div class="flex items-center bg-white border border-gray-400 rounded px-1 h-6">
@@ -379,104 +379,112 @@
         <button id="btn_theme" onmousedown="event.preventDefault()" onclick="toggleDarkMode()" title="Dark mode" class="w-6 h-6 flex items-center justify-center hover:bg-gray-300 rounded text-sm">🌓</button>
       </header>
 
+
+
       <!-- エディタ領域 -->
-      <main class="flex-1 p-4 overflow-y-auto bg-[#fffff7] relative">
-        <div id="editor" contenteditable="true" 
+      <div class="flex-1 flex flex-row overflow-hidden relative">
+        <div id="editor" contenteditable="true"
           autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
-          class="w-full h-full min-h-[500px] outline-none leading-relaxed text-gray-900 text-[15px]" 
-          oninput="onEditorInput()"></div>
+          class="flex-1 h-full min-h-[500px] px-5 py-3 outline-none leading-relaxed text-gray-900 text-[15px] select-text overflow-y-auto"
+          oninput="onEditorInput()"></div>          
 
-        <!-- 画像リサイズ枠 ＆ ドラッグ移動 ＆ Fiji起動 ＆ 描画ツールパレット -->
-        <div id="imageResizer" tabindex="-1" class="hidden absolute border-2 border-blue-500 z-20 outline-none select-none">
-          <!-- ✥ ドラッグ移動ハンドル（左上・青丸） -->
-          <div id="dragHandle" title="ドラッグして移動" class="w-5 h-5 bg-blue-600 hover:bg-blue-700 text-white rounded-full absolute -left-2.5 -top-2.5 flex items-center justify-center text-xs shadow cursor-grab active:cursor-grabbing border border-white">✥</div>
-          <!-- 🔬 ImageJ / Fiji 起動ボタン（左上・緑丸） -->
-          <button id="openImageJBtn" title="ImageJ / Fiji で開く" onclick="launchImageJForSelectedImage(event)" class="w-5 h-5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-full absolute left-3.5 -top-2.5 flex items-center justify-center text-[10px] shadow cursor-pointer border border-white">🔬</button>
-          <!-- ✕ 画像削除ボタン（右上・赤丸） -->
-          <button id="deleteImageBtn" title="画像を削除" class="w-5 h-5 bg-red-600 hover:bg-red-700 text-white rounded-full absolute -right-2.5 -top-2.5 flex items-center justify-center text-[10px] shadow cursor-pointer border border-white">✕</button>
-          <!-- リサイズハンドル（右下） -->
-          <div id="resizeHandle" class="w-3 h-3 bg-blue-600 border border-white absolute -right-1.5 -bottom-1.5 cursor-nwse-resize shadow-sm"></div>
+          <!-- 画像リサイズ枠 ＆ ドラッグ移動 ＆ Fiji起動 ＆ 描画ツールパレット -->
+          <div id="imageResizer" tabindex="-1" class="hidden absolute border-2 border-blue-500 z-20 outline-none select-none">
+            <!-- ✥ ドラッグ移動ハンドル（左上・青丸） -->
+            <div id="dragHandle" title="ドラッグして移動" class="w-5 h-5 bg-blue-600 hover:bg-blue-700 text-white rounded-full absolute -left-2.5 -top-2.5 flex items-center justify-center text-xs shadow cursor-grab active:cursor-grabbing border border-white">✥</div>
+            <!-- 🔬 ImageJ / Fiji 起動ボタン（左上・緑丸） -->
+            <button id="openImageJBtn" title="ImageJ / Fiji で開く" onclick="launchImageJForSelectedImage(event)" class="w-5 h-5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-full absolute left-3.5 -top-2.5 flex items-center justify-center text-[10px] shadow cursor-pointer border border-white">🔬</button>
+            <!-- ✕ 画像削除ボタン（右上・赤丸） -->
+            <button id="deleteImageBtn" title="画像を削除" class="w-5 h-5 bg-red-600 hover:bg-red-700 text-white rounded-full absolute -right-2.5 -top-2.5 flex items-center justify-center text-[10px] shadow cursor-pointer border border-white">✕</button>
+            <!-- リサイズハンドル（右下） -->
+            <div id="resizeHandle" class="w-3 h-3 bg-blue-600 border border-white absolute -right-1.5 -bottom-1.5 cursor-nwse-resize shadow-sm"></div>
 
-          <!-- 描画サイドパレット -->
-          <div id="drawSidePalette" class="absolute left-full top-0 ml-1.5 bg-white/95 border border-gray-300 rounded-lg shadow-xl p-1.5 z-30 flex flex-col space-y-1.5 text-xs w-[150px] backdrop-blur-sm select-none">
-            <div class="grid grid-cols-6 gap-0.5 border-b border-gray-200 pb-1 text-center font-bold">
-              <button type="button" onclick="selectDrawTool('line')" id="tool_btn_line" class="h-6 flex items-center justify-center hover:bg-gray-100 rounded text-xs" title="直線">╱</button>
-              <button type="button" onclick="selectDrawTool('rect')" id="tool_btn_rect" class="h-6 flex items-center justify-center hover:bg-gray-100 rounded text-xs" title="四角">▭</button>
-              <button type="button" onclick="selectDrawTool('circle')" id="tool_btn_circle" class="h-6 flex items-center justify-center hover:bg-gray-100 rounded text-xs" title="円">◯</button>
-              <button type="button" onclick="selectDrawTool('poly')" id="tool_btn_poly" class="h-6 flex items-center justify-center hover:bg-gray-100 rounded text-xs" title="多角形">⬡</button>
-              <button type="button" onclick="selectDrawTool('pen')" id="tool_btn_pen" class="h-6 flex items-center justify-center hover:bg-gray-100 rounded text-xs" title="手書きペン">✏️</button>
-              <button type="button" onclick="selectDrawTool('text')" id="tool_btn_text" class="h-6 flex items-center justify-center hover:bg-gray-100 rounded text-xs" title="文字">T</button>
-            </div>
-
-            <!-- 線・ペン サブメニュー -->
-            <div id="opt_panel_line" class="space-y-1.5">
-              <div class="flex items-center justify-between">
-                <span class="text-[10px] text-gray-500">太さ</span>
-                <input id="line_width" type="range" min="1" max="10" value="2" oninput="updateLineWidthVal(this.value)" class="w-16 h-1 bg-gray-200 rounded cursor-pointer accent-teal-600">
-                <span id="line_width_val" class="font-mono text-[10px] w-3 text-right">2</span>
+            <!-- 描画サイドパレット -->
+            <div id="drawSidePalette" class="absolute left-full top-0 ml-1.5 bg-white/95 border border-gray-300 rounded-lg shadow-xl p-1.5 z-30 flex flex-col space-y-1.5 text-xs w-[150px] backdrop-blur-sm select-none">
+              <div class="grid grid-cols-6 gap-0.5 border-b border-gray-200 pb-1 text-center font-bold">
+                <button type="button" onclick="selectDrawTool('line')" id="tool_btn_line" class="h-6 flex items-center justify-center hover:bg-gray-100 rounded text-xs" title="直線">╱</button>
+                <button type="button" onclick="selectDrawTool('rect')" id="tool_btn_rect" class="h-6 flex items-center justify-center hover:bg-gray-100 rounded text-xs" title="四角">▭</button>
+                <button type="button" onclick="selectDrawTool('circle')" id="tool_btn_circle" class="h-6 flex items-center justify-center hover:bg-gray-100 rounded text-xs" title="円">◯</button>
+                <button type="button" onclick="selectDrawTool('poly')" id="tool_btn_poly" class="h-6 flex items-center justify-center hover:bg-gray-100 rounded text-xs" title="多角形">⬡</button>
+                <button type="button" onclick="selectDrawTool('pen')" id="tool_btn_pen" class="h-6 flex items-center justify-center hover:bg-gray-100 rounded text-xs" title="手書きペン">✏️</button>
+                <button type="button" onclick="selectDrawTool('text')" id="tool_btn_text" class="h-6 flex items-center justify-center hover:bg-gray-100 rounded text-xs" title="文字">T</button>
               </div>
-              <div class="flex items-center justify-between">
-                <span class="text-[10px] text-gray-500">線種</span>
-                <div class="flex space-x-1">
-                  <button type="button" onclick="setLineDashStyle('solid')" id="btn_dash_solid" class="w-6 h-4 border border-teal-500 bg-teal-50 rounded flex items-center justify-center">―</button>
-                  <button type="button" onclick="setLineDashStyle('dashed')" id="btn_dash_dashed" class="w-6 h-4 border border-gray-300 hover:bg-gray-100 rounded flex items-center justify-center">┄</button>
+
+              <!-- 線・ペン サブメニュー -->
+              <div id="opt_panel_line" class="space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-[10px] text-gray-500">太さ</span>
+                  <input id="line_width" type="range" min="1" max="10" value="2" oninput="updateLineWidthVal(this.value)" class="w-16 h-1 bg-gray-200 rounded cursor-pointer accent-teal-600">
+                  <span id="line_width_val" class="font-mono text-[10px] w-3 text-right">2</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-[10px] text-gray-500">線種</span>
+                  <div class="flex space-x-1">
+                    <button type="button" onclick="setLineDashStyle('solid')" id="btn_dash_solid" class="w-6 h-4 border border-teal-500 bg-teal-50 rounded flex items-center justify-center">―</button>
+                    <button type="button" onclick="setLineDashStyle('dashed')" id="btn_dash_dashed" class="w-6 h-4 border border-gray-300 hover:bg-gray-100 rounded flex items-center justify-center">┄</button>
+                  </div>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-[10px] text-gray-500">色</span>
+                  <input id="line_color" type="color" value="#ef4444" class="w-7 h-4 border border-gray-300 rounded cursor-pointer bg-transparent">
                 </div>
               </div>
-              <div class="flex items-center justify-between">
-                <span class="text-[10px] text-gray-500">色</span>
-                <input id="line_color" type="color" value="#ef4444" class="w-7 h-4 border border-gray-300 rounded cursor-pointer bg-transparent">
-              </div>
-            </div>
 
-            <!-- 図形・多角形 サブメニュー -->
-            <div id="opt_panel_shape" class="hidden space-y-1.5">
-              <div class="flex items-center justify-between">
-                <span class="text-[10px] text-gray-500">線太さ</span>
-                <input id="shape_width" type="range" min="1" max="10" value="2" oninput="updateShapeWidthVal(this.value)" class="w-16 h-1 bg-gray-200 rounded cursor-pointer accent-teal-600">
-                <span id="shape_width_val" class="font-mono text-[10px] w-3 text-right">2</span>
+              <!-- 図形・多角形 サブメニュー -->
+              <div id="opt_panel_shape" class="hidden space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-[10px] text-gray-500">線太さ</span>
+                  <input id="shape_width" type="range" min="1" max="10" value="2" oninput="updateShapeWidthVal(this.value)" class="w-16 h-1 bg-gray-200 rounded cursor-pointer accent-teal-600">
+                  <span id="shape_width_val" class="font-mono text-[10px] w-3 text-right">2</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-[10px] text-gray-500">線色</span>
+                  <input id="shape_stroke_color" type="color" value="#ef4444" class="w-7 h-4 border border-gray-300 rounded cursor-pointer bg-transparent">
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-[10px] text-gray-500">ハッチ</span>
+                  <select id="shape_hatch" class="border border-gray-300 rounded text-[10px] px-1 py-0.5 bg-white w-16">
+                    <option value="none">なし</option>
+                    <option value="solid">ベタ</option>
+                    <option value="diagonal">斜線 ╱</option>
+                    <option value="cross">格子 ╳</option>
+                  </select>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-[10px] text-gray-500">塗色</span>
+                  <input id="shape_fill_color" type="color" value="#fca5a5" class="w-7 h-4 border border-gray-300 rounded cursor-pointer bg-transparent">
+                </div>
               </div>
-              <div class="flex items-center justify-between">
-                <span class="text-[10px] text-gray-500">線色</span>
-                <input id="shape_stroke_color" type="color" value="#ef4444" class="w-7 h-4 border border-gray-300 rounded cursor-pointer bg-transparent">
-              </div>
-              <div class="flex items-center justify-between">
-                <span class="text-[10px] text-gray-500">ハッチ</span>
-                <select id="shape_hatch" class="border border-gray-300 rounded text-[10px] px-1 py-0.5 bg-white w-16">
-                  <option value="none">なし</option>
-                  <option value="solid">ベタ</option>
-                  <option value="diagonal">斜線 ╱</option>
-                  <option value="cross">格子 ╳</option>
-                </select>
-              </div>
-              <div class="flex items-center justify-between">
-                <span class="text-[10px] text-gray-500">塗色</span>
-                <input id="shape_fill_color" type="color" value="#fca5a5" class="w-7 h-4 border border-gray-300 rounded cursor-pointer bg-transparent">
-              </div>
-            </div>
 
-            <!-- 文字サブメニュー -->
-            <div id="opt_panel_text" class="hidden space-y-1.5">
-              <div class="flex items-center justify-between">
-                <span class="text-[10px] text-gray-500">サイズ</span>
-                <input id="text_size_range" type="range" min="8" max="48" value="16" oninput="updateTextSizeVal(this.value)" class="w-16 h-1 bg-gray-200 rounded cursor-pointer accent-teal-600">
-                <span id="text_size_val" class="font-mono text-[10px] w-4 text-right">16</span>
+              <!-- 文字サブメニュー -->
+              <div id="opt_panel_text" class="hidden space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-[10px] text-gray-500">サイズ</span>
+                  <input id="text_size_range" type="range" min="8" max="48" value="16" oninput="updateTextSizeVal(this.value)" class="w-16 h-1 bg-gray-200 rounded cursor-pointer accent-teal-600">
+                  <span id="text_size_val" class="font-mono text-[10px] w-4 text-right">16</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-[10px] text-gray-500">文字色</span>
+                  <input id="text_color" type="color" value="#1f2937" class="w-7 h-4 border border-gray-300 rounded cursor-pointer bg-transparent">
+                </div>
               </div>
-              <div class="flex items-center justify-between">
-                <span class="text-[10px] text-gray-500">文字色</span>
-                <input id="text_color" type="color" value="#1f2937" class="w-7 h-4 border border-gray-300 rounded cursor-pointer bg-transparent">
-              </div>
-            </div>
 
-            <!-- フッター操作 -->
-            <div class="border-t border-gray-200 pt-1 flex justify-between items-center">
-              <div class="flex space-x-1">
-                <button type="button" onclick="undoLastShape()" title="Undo" class="px-1.5 py-0.5 bg-gray-100 hover:bg-gray-200 border rounded text-[10px]">↩</button>
-                <button type="button" onclick="redoLastShape()" title="Redo" class="px-1.5 py-0.5 bg-gray-100 hover:bg-gray-200 border rounded text-[10px]">↪</button>
+              <!-- フッター操作 -->
+              <div class="border-t border-gray-200 pt-1 flex justify-between items-center">
+                <div class="flex space-x-1">
+                  <button type="button" onclick="undoLastShape()" title="Undo" class="px-1.5 py-0.5 bg-gray-100 hover:bg-gray-200 border rounded text-[10px]">↩</button>
+                  <button type="button" onclick="redoLastShape()" title="Redo" class="px-1.5 py-0.5 bg-gray-100 hover:bg-gray-200 border rounded text-[10px]">↪</button>
+                </div>
+                <button type="button" onclick="commitDrawing()" class="px-2 py-0.5 bg-teal-600 hover:bg-teal-700 text-white rounded text-[10px] font-bold">✓ 確定</button>
               </div>
-              <button type="button" onclick="commitDrawing()" class="px-2 py-0.5 bg-teal-600 hover:bg-teal-700 text-white rounded text-[10px] font-bold">✓ 確定</button>
             </div>
           </div>
+          <!-- 🔖 右端しおりインデックスタブ（最新が上・最大5個） -->
+          <div id="bookmarkTabBar" class="w-6 bg-[#f3f4f6] border-l border-gray-300 flex flex-col pt-1 space-y-0.5 select-none shrink-0 z-10">
+            <!-- JS (renderBookmarkTabs) で最大5個の縦書きタブを自動描画 -->
+          </div>
         </div>
+
       </main>
 
     </div>
